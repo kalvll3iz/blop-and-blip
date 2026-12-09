@@ -114,7 +114,7 @@ def build_blip(mat_metal, mat_joint, mat_lens):
     eye = add_sphere("BlipLens", (-0.55, -0.02, 0.47), 0.06, mat_lens)
     eye.scale = (1.0, 0.55, 1.0)
     antenna = add_cylinder("BlipAntenna", (-0.55, 0.1, 0.66), 0.008, 0.16, mat_joint)
-    for obj in (body, head, eye, antenna):
+    for obj in (head, eye, antenna):
         obj.parent = body
     return body, head
 
