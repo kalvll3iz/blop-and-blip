@@ -33,6 +33,7 @@
 | [docs/08-phone-only-plan.md](docs/08-phone-only-plan.md) | پنج روز آینده بدون کامپیوتر: چه می‌کنیم، چه نمی‌کنیم |
 | [prompts/character-sheet-prompts.md](prompts/character-sheet-prompts.md) | پرامپت آماده‌ی شیت شخصیت (برای وقتی خواستیم تصویر بسازیم) |
 | [episodes/ep001/script.md](episodes/ep001/script.md) | فیلم‌نامه و استوری‌بورد قسمت اول |
+| [episodes/ep002/script.md](episodes/ep002/script.md) | فیلم‌نامه و استوری‌بورد قسمت دوم (ماشین قهوه) |
 | [brand/character-lock.md](brand/character-lock.md) | مرجع قفل‌شده‌ی کاراکترها، پالت، نسبت اندازه |
 | [docs/09-upload-checklist.md](docs/09-upload-checklist.md) | خروجی نهایی (MP4) و مراحل آپلود در یوتیوب |
 | [docs/10-season-arc-and-hooks.md](docs/10-season-arc-and-hooks.md) | راز فصل، قلاب سه ثانیه‌ی اول، افکت‌های امضا |
@@ -54,8 +55,10 @@
 - [x] Charmotion رها شد (احراز هویت) — جایگزین در docs/12
 - [x] **تصمیم: صفر هزینه** — docs/13
 - [x] اسکریپت و ورک‌فلوی رندر تست نوشته شد
-- [ ] ورود دوباره 3D Valley
-- [ ] پوش پروژه به GitHub و اجرای تست رندر
+- [x] تست رندر رایگان روی GitHub پاس شد
+- [x] ورود 3D Valley + ست آشپزخانه (CC0)
+- [x] فیلم‌نامه‌ی قسمت ۲ (ماشین قهوه)
+- [ ] قسمت سوم (مسواک برقی)
 - [ ] قسمت اول
 
 ## قدم بعدی
