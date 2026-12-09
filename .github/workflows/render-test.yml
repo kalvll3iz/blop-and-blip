@@ -34,8 +34,22 @@ jobs:
             -c:v libx264 -pix_fmt yuv420p -movflags +faststart \
             production/render/blob_test.mp4
 
+      - name: Add sound
+        run: |
+          ffmpeg -y -i production/render/blob_test.mp4 \
+            -i production/sound/blop/body-splat-23.wav \
+            -i production/sound/blip/servo-whir-08.wav \
+            -filter_complex "\
+              [1:a]volume=1.0,adelay=420|420[splat];\
+              [2:a]atrim=0:1.1,volume=0.35,adelay=120|120[whir];\
+              [splat][whir]amix=inputs=2:duration=longest,alimiter=limit=0.95[mix]" \
+            -map 0:v -map "[mix]" -c:v copy -c:a aac -b:a 160k -shortest \
+            production/render/blob_test_sound.mp4
+
       - uses: actions/upload-artifact@v4
         with:
           name: blob-test
-          path: production/render/blob_test.mp4
+          path: |
+            production/render/blob_test.mp4
+            production/render/blob_test_sound.mp4
           if-no-files-found: error
