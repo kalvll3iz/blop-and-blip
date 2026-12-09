@@ -1,5 +1,6 @@
 # render output, never committed
 production/render/frames/
+production/render/stills/
 production/render/*.mp4
 
 # blender backups

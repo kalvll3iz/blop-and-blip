@@ -1,0 +1,70 @@
+name: Character dev stills
+
+# Renders the procedural Blop and Blip on GitHub's machines and commits small
+# JPEG previews back to previews/char-dev/ — so the models can be looked at
+# without a computer at hand. Public repo: no cost.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "production/py/**"
+      - "production/render/char_dev.py"
+      - ".github/workflows/char-dev.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: char-dev
+  cancel-in-progress: false
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg libegl1 libgl1
+          blender --version | head -n 1
+
+      - name: Render dev stills
+        run: blender -b -P production/render/char_dev.py
+
+      - name: Make preview JPEGs
+        if: always()
+        run: |
+          mkdir -p previews/char-dev
+          shopt -s nullglob
+          for f in production/render/stills/*.png; do
+            name="$(basename "${f%.png}")"
+            ffmpeg -y -loglevel error -i "$f" -vf "scale=540:-1" -q:v 5 "previews/char-dev/$name.jpg"
+            echo "preview: $name.jpg"
+          done
+
+      - name: Commit previews
+        if: always()
+        run: |
+          git config user.name "blop-render-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add previews
+          if git diff --staged --quiet; then
+            echo "no preview changes"
+            exit 0
+          fi
+          git commit -m "previews: character dev stills"
+          git pull --rebase origin main
+          git push
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: char-dev-stills
+          path: production/render/stills/
+          if-no-files-found: warn
