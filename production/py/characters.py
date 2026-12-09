@@ -16,6 +16,7 @@ The return value is a dict of the named parts, so a shot can grab
 import math
 
 import bpy
+from mathutils import Matrix
 
 # Locked palette — brand/character-lock.md
 BLOP_BODY = (0.560, 0.878, 0.788, 1.0)   # #8FE0C9
@@ -142,10 +143,29 @@ def curve_line(name, points, thickness, mat):
 
 
 def _parent(children, parent):
-    """Parent while keeping the world transform the part was built at."""
+    """Parent keeping the part's own local transform.
+
+    The parent inverse must stay identity: the parts are modelled at
+    origin-relative coordinates, so the root's own location is what places the
+    whole character. Setting the inverse to the root's world matrix would
+    cancel that, and every character would sit at the origin.
+    """
     for child in children:
         child.parent = parent
-        child.matrix_parent_inverse = parent.matrix_world.inverted()
+        child.matrix_parent_inverse = Matrix.Identity(4)
+
+
+def _pivot(name, at):
+    """An empty to rotate a limb around, placed at the joint."""
+    return _root(name, at)
+
+
+def _attach(children, pivot):
+    """Parent to a pivot so the part keeps its place but turns about the joint."""
+    offset = Matrix.Translation(-pivot.location)
+    for child in children:
+        child.parent = pivot
+        child.matrix_parent_inverse = offset
 
 
 def _root(name, location):
@@ -194,15 +214,18 @@ def build_blop(at=(0.0, 0.0, 0.0), name="Blop", body_mat=None, core_mat=None):
     parts.append(core)
 
     # Feet: two round pads that poke out at the front bottom.
+    feet = {}
     for side, x in (("l", -0.062), ("r", 0.062)):
-        parts.append(
-            ellipsoid(name + "_foot_" + side, (x, -0.030, 0.030), (0.048, 0.058, 0.030), body_mat)
-        )
+        foot = ellipsoid(name + "_foot_" + side, (x, -0.030, 0.030), (0.048, 0.058, 0.030), body_mat)
+        feet[side] = foot
+        parts.append(foot)
 
     # Arms: short bumps with no fingers, one each side.
+    arms = {}
     for side, x in (("l", -0.136), ("r", 0.136)):
         arm = ellipsoid(name + "_arm_" + side, (x, -0.010, 0.128), (0.046, 0.042, 0.038), body_mat)
         arm.rotation_euler = (0.0, math.radians(18 if x > 0 else -18), 0.0)
+        arms[side] = arm
         parts.append(arm)
 
     # Face on its own empty, so it stays readable during a squash.
@@ -254,6 +277,10 @@ def build_blop(at=(0.0, 0.0, 0.0), name="Blop", body_mat=None, core_mat=None):
         "face": face,
         "eyes": eyes,
         "mouth": mouth,
+        "arm_l": arms["l"],
+        "arm_r": arms["r"],
+        "foot_l": feet["l"],
+        "foot_r": feet["r"],
     }
 
 
@@ -283,11 +310,13 @@ def build_blip(at=(0.0, 0.0, 0.0), name="Blip"):
     parts = []
 
     # Boots and legs: dark angled joints with copper boots.
+    legs = {}
     for side, x in (("l", -0.046), ("r", 0.046)):
-        parts.append(
+        leg_parts = []
+        leg_parts.append(
             ellipsoid(name + "_boot_" + side, (x, -0.010, 0.028), (0.038, 0.050, 0.028), copper)
         )
-        parts.append(
+        leg_parts.append(
             cylinder(
                 name + "_leg_" + side,
                 (x, 0.0, 0.078),
@@ -298,7 +327,14 @@ def build_blip(at=(0.0, 0.0, 0.0), name="Blip"):
                 bevel=0.004,
             )
         )
-        parts.append(ellipsoid(name + "_knee_" + side, (x, 0.0, 0.112), (0.020, 0.020, 0.020), joint))
+        leg_parts.append(
+            ellipsoid(name + "_knee_" + side, (x, 0.0, 0.112), (0.020, 0.020, 0.020), joint)
+        )
+        # A hip pivot so a step rotates the whole leg, not the knee in place.
+        hip = _pivot(name + "_hip_" + side, (x, 0.0, 0.115))
+        _attach(leg_parts, hip)
+        legs[side] = hip
+        parts.append(hip)
 
     # Body: a short copper drum, one panel ring.
     body = cylinder(name + "_body", (0.0, 0.0, 0.163), 0.055, 0.088, copper, bevel=0.010)
@@ -307,9 +343,11 @@ def build_blip(at=(0.0, 0.0, 0.0), name="Blip"):
     parts.append(ellipsoid(name + "_shoulder_l", (-0.062, 0.0, 0.196), (0.022, 0.022, 0.022), joint))
     parts.append(ellipsoid(name + "_shoulder_r", (0.062, 0.0, 0.196), (0.022, 0.022, 0.022), joint))
 
-    # Arms hang down, claws at the end.
+    # Arms hang down, claws at the end, on a shoulder pivot.
+    arms = {}
     for side, x in (("l", -0.074), ("r", 0.074)):
-        parts.append(
+        arm_parts = []
+        arm_parts.append(
             cylinder(
                 name + "_arm_" + side,
                 (x, -0.004, 0.163),
@@ -320,9 +358,11 @@ def build_blip(at=(0.0, 0.0, 0.0), name="Blip"):
                 bevel=0.003,
             )
         )
-        parts.append(ellipsoid(name + "_wrist_" + side, (x, -0.004, 0.126), (0.016, 0.016, 0.016), joint))
+        arm_parts.append(
+            ellipsoid(name + "_wrist_" + side, (x, -0.004, 0.126), (0.016, 0.016, 0.016), joint)
+        )
         for finger in (-1, 0, 1):
-            parts.append(
+            arm_parts.append(
                 cylinder(
                     name + "_claw%d_%s" % (finger, side),
                     (x + finger * 0.010, -0.012, 0.108),
@@ -333,6 +373,10 @@ def build_blip(at=(0.0, 0.0, 0.0), name="Blip"):
                     vertices=8,
                 )
             )
+        shoulder = _pivot(name + "_shoulder_" + side, (x, -0.004, 0.196))
+        _attach(arm_parts, shoulder)
+        arms[side] = shoulder
+        parts.append(shoulder)
 
     # Head: one sphere, one big lens, two disc ears.
     head = ellipsoid(name + "_head", (0.0, 0.0, 0.250), (0.056, 0.056, 0.055), copper)
@@ -389,6 +433,10 @@ def build_blip(at=(0.0, 0.0, 0.0), name="Blip"):
         "brows": brows,
         "tip": tip,
         "status": status,
+        "arm_l": arms["l"],
+        "arm_r": arms["r"],
+        "leg_l": legs["l"],
+        "leg_r": legs["r"],
     }
 
 
