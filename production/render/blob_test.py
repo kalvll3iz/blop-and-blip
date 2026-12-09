@@ -15,10 +15,10 @@ import os
 
 import bpy
 
-FRAMES = int(os.environ.get("FRAMES", "48"))
+FRAMES = int(os.environ.get("FRAMES", "32"))
 RES_X = int(os.environ.get("RES_X", "360"))
 RES_Y = int(os.environ.get("RES_Y", "640"))
-SAMPLES = int(os.environ.get("SAMPLES", "8"))
+SAMPLES = int(os.environ.get("SAMPLES", "6"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(HERE, "frames")
 COUNTER_GLB = os.path.join(HERE, "..", "assets", "sets", "kitchen_counter_sink.glb")
