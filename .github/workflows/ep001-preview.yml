@@ -1,0 +1,72 @@
+name: Episode 1 preview
+
+# Renders a set of stills of episode 1 on GitHub's machines and commits small
+# JPEGs to previews/ep001/, so the shots can be checked without a computer.
+# Public repository: no cost.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "production/py/**"
+      - "production/render/ep001.py"
+      - ".github/workflows/ep001-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ep001-preview
+  cancel-in-progress: false
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg libegl1 libgl1
+          blender --version | head -n 1
+
+      - name: Render preview stills
+        env:
+          PREVIEW: "1"
+        run: blender -b -P production/render/ep001.py
+
+      - name: Make preview JPEGs
+        if: always()
+        run: |
+          mkdir -p previews/ep001
+          shopt -s nullglob
+          for f in production/render/stills/*.png; do
+            name="$(basename "${f%.png}")"
+            ffmpeg -y -loglevel error -i "$f" -vf "scale=360:-1" -q:v 5 "previews/ep001/$name.jpg"
+            echo "preview: $name.jpg"
+          done
+
+      - name: Commit previews
+        if: always()
+        run: |
+          git config user.name "blop-render-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add previews/ep001
+          if git diff --staged --quiet; then
+            echo "no preview changes"
+            exit 0
+          fi
+          git commit -m "previews: episode 1 stills"
+          git pull --rebase origin main
+          git push
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ep001-stills
+          path: production/render/stills/
+          if-no-files-found: warn

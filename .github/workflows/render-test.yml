@@ -7,7 +7,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "production/render/**"
+      - "production/render/blob_test.py"
+      - "production/assets/sets/**"
       - ".github/workflows/render-test.yml"
   workflow_dispatch:
 

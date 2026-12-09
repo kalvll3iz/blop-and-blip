@@ -2,6 +2,8 @@
 production/render/frames/
 production/render/stills/
 production/render/*.mp4
+production/sound/generated/
+production/sound/track.wav
 
 # blender backups
 *.blend1

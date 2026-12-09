@@ -1,0 +1,111 @@
+name: Episode 1 render
+
+# Full episode 1: 16 shards render 63 frames each at 720x1280, then one job
+# assembles the cut, mixes the generated soundtrack and upscales to 1080x1920.
+# Public repository, so the minutes are free. Run it by hand from the Actions
+# tab once the preview stills look right.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg libegl1 libgl1
+          blender --version | head -n 1
+
+      - name: Render frames
+        env:
+          RES_X: "720"
+          RES_Y: "1280"
+          SAMPLES: "8"
+          DENOISE: "1"
+        run: |
+          export FRAME_START=$(( ${{ matrix.shard }} * 63 + 1 ))
+          export FRAME_END=$(( (${{ matrix.shard }} + 1) * 63 ))
+          echo "shard ${{ matrix.shard }}: $FRAME_START..$FRAME_END"
+          blender -b -P production/render/ep001.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep001-frames-${{ matrix.shard }}
+          path: production/render/frames/
+          if-no-files-found: error
+
+  assemble:
+    needs: frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ep001-frames-*
+          path: production/render/frames
+          merge-multiple: true
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg python3
+
+      - name: Check frames
+        run: |
+          count=$(ls production/render/frames/*.png | wc -l)
+          echo "$count frames"
+          if [ "$count" -ne 1008 ]; then
+            echo "expected 1008 frames, got $count"
+            exit 1
+          fi
+
+      - name: Encode 720p cut
+        run: |
+          ffmpeg -y -loglevel error -framerate 24 -i production/render/frames/%04d.png \
+            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+            production/render/ep001_720.mp4
+
+      - name: Build the soundtrack
+        run: |
+          python3 production/sound/gen_sounds.py
+          python3 production/sound/build_track.py
+
+      - name: Mux the sound
+        run: |
+          ffmpeg -y -loglevel error -i production/render/ep001_720.mp4 \
+            -i production/sound/track.wav \
+            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest \
+            production/render/ep001_720_sound.mp4
+
+      - name: Upscale to 1080x1920 and master the audio
+        run: |
+          ffmpeg -y -loglevel error -i production/render/ep001_720_sound.mp4 \
+            -vf "scale=1080:1920:flags=lanczos,unsharp=5:5:0.5:3:3:0.0" \
+            -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -movflags +faststart \
+            -c:a aac -b:a 192k -ar 48000 -af "loudnorm=I=-14:TP=-1.5:LRA=11" \
+            production/render/EP001_blop-and-blip.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep001-final
+          path: |
+            production/render/EP001_blop-and-blip.mp4
+            production/render/ep001_720_sound.mp4
+            production/sound/track.wav
+          if-no-files-found: error
