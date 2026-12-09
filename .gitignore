@@ -1,0 +1,8 @@
+# render output, never committed
+production/render/frames/
+production/render/*.mp4
+
+# blender backups
+*.blend1
+
+.DS_Store

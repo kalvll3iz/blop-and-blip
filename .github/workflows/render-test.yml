@@ -1,0 +1,41 @@
+name: Blender smoke test
+
+# Renders the free 2 second Blop/Blip test on GitHub's own machines.
+# Public repository: no cost. Result: the blob-test artifact on the run page.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "production/render/**"
+      - ".github/workflows/render-test.yml"
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg
+          blender --version | head -n 1
+
+      - name: Render frames
+        run: blender -b -P production/render/blob_test.py
+
+      - name: Encode mp4
+        run: |
+          ffmpeg -y -framerate 24 -i production/render/frames/%04d.png \
+            -c:v libx264 -pix_fmt yuv420p -movflags +faststart \
+            production/render/blob_test.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blob-test
+          path: production/render/blob_test.mp4
+          if-no-files-found: error
