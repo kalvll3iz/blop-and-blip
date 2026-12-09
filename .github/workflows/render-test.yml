@@ -22,7 +22,7 @@ jobs:
       - name: Install Blender and ffmpeg
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg libegl1 libgl1
           blender --version | head -n 1
 
       - name: Render frames
