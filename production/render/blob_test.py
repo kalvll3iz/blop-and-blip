@@ -1,4 +1,4 @@
-"""Smoke test for the free render path: a squashing Blop and a Blip, 2 seconds.
+"""Smoke test for the free render path: a squashing Blop and a Blip at a sink counter.
 
 Runs headless on GitHub Actions (no GPU needed, Cycles CPU):
     blender -b -P production/render/blob_test.py
@@ -19,7 +19,9 @@ FRAMES = int(os.environ.get("FRAMES", "48"))
 RES_X = int(os.environ.get("RES_X", "360"))
 RES_Y = int(os.environ.get("RES_Y", "640"))
 SAMPLES = int(os.environ.get("SAMPLES", "8"))
-OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frames")
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = os.path.join(HERE, "frames")
+COUNTER_GLB = os.path.join(HERE, "..", "assets", "sets", "kitchen_counter_sink.glb")
 
 # Locked palette, brand/character-lock.md
 BLOP_BODY = (0.560, 0.878, 0.788, 1.0)   # #8FE0C9
@@ -27,6 +29,11 @@ BLOP_CORE = (0.984, 0.929, 0.796, 1.0)   # #FBEDCB
 BLIP_COPPER = (0.871, 0.541, 0.298, 1.0)  # #DE8A4C
 BLIP_JOINT = (0.231, 0.251, 0.278, 1.0)  # #3B4047
 BLIP_LENS = (0.353, 0.714, 0.941, 1.0)   # #5AB6F0
+
+FLOOR_Z = 0.0
+COUNTER_AT = (0.0, 1.9, 0.0)
+BLOP_AT = (0.28, 0.35, 0.25)
+BLIP_AT = (-0.32, 0.4, 0.0)
 
 
 def reset_scene():
@@ -93,38 +100,56 @@ def add_cylinder(name, location, radius, depth, mat):
 
 
 def build_floor(mat):
-    bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_plane_add(size=8, location=(0, 0, FLOOR_Z))
     floor = bpy.context.object
     floor.name = "Floor"
     floor.data.materials.append(mat)
     return floor
 
 
+def import_counter(location):
+    """Kitchencounter Sink by Kay Lousberg, KayKit, CC0, via 3D Valley."""
+    if not os.path.exists(COUNTER_GLB):
+        return None
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=COUNTER_GLB)
+    imported = [obj for obj in bpy.data.objects if obj not in before]
+
+    root = bpy.data.objects.new("KitchenCounter", None)
+    bpy.context.collection.objects.link(root)
+    root.location = location
+    for obj in imported:
+        if obj.parent is None:
+            obj.parent = root
+    return root
+
+
 def build_blop(mat):
     # One jelly body: no bones, form only. Squash comes from object scale.
-    blop = add_sphere("Blop", (0, 0, 0.25), 0.25, mat)
+    blop = add_sphere("Blop", BLOP_AT, 0.25, mat)
     blop.scale = (1.12, 1.12, 0.9)
     return blop
 
 
 def build_blip(mat_metal, mat_joint, mat_lens):
     # Rigid parts only: this is why the robot needs no skinning at all.
-    body = add_cylinder("BlipBody", (-0.55, 0.1, 0.2), 0.11, 0.34, mat_metal)
-    head = add_sphere("BlipHead", (-0.55, 0.1, 0.46), 0.14, mat_metal)
-    eye = add_sphere("BlipLens", (-0.55, -0.02, 0.47), 0.06, mat_lens)
+    x, y, _ = BLIP_AT
+    body = add_cylinder("BlipBody", (x, y, 0.2), 0.11, 0.34, mat_metal)
+    head = add_sphere("BlipHead", (x, y, 0.46), 0.14, mat_metal)
+    eye = add_sphere("BlipLens", (x, y - 0.12, 0.47), 0.06, mat_lens)
     eye.scale = (1.0, 0.55, 1.0)
-    antenna = add_cylinder("BlipAntenna", (-0.55, 0.1, 0.66), 0.008, 0.16, mat_joint)
+    antenna = add_cylinder("BlipAntenna", (x, y, 0.66), 0.008, 0.16, mat_joint)
     for obj in (head, eye, antenna):
         obj.parent = body
     return body, head
 
 
 def build_camera():
-    bpy.ops.object.camera_add(location=(0.0, -2.6, 0.42))
+    bpy.ops.object.camera_add(location=(0.0, -1.5, 0.55))
     cam = bpy.context.object
     cam.name = "Camera"
-    cam.data.lens = 85
-    cam.rotation_euler = (math.radians(86), 0, 0)
+    cam.data.lens = 28
+    cam.rotation_euler = (math.radians(78), 0, 0)
     bpy.context.scene.camera = cam
     return cam
 
@@ -132,7 +157,7 @@ def build_camera():
 def build_light():
     bpy.ops.object.light_add(type="AREA", location=(-1.4, -1.6, 1.5))
     light = bpy.context.object
-    light.data.energy = 120
+    light.data.energy = 180
     light.data.size = 2.0
     # One soft source: the 80/20 of the filmic look.
     light.rotation_euler = (math.radians(50), 0, math.radians(-38))
@@ -179,6 +204,7 @@ def main():
     reset_scene()
     build_world()
     build_floor(material("FloorMat", (0.25, 0.26, 0.28, 1.0), roughness=0.7))
+    import_counter(COUNTER_AT)
     build_blop(material("BlopMat", BLOP_BODY, roughness=0.12, subsurface=0.6))
     blip_body, _ = build_blip(
         material("BlipCopper", BLIP_COPPER, roughness=0.28, metallic=1.0),

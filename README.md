@@ -40,6 +40,7 @@
 | [docs/12-phone-animation-alternatives.md](docs/12-phone-animation-alternatives.md) | جایگزین‌های Charmotion با لینک افزودن |
 | [docs/13-free-only-pipeline.md](docs/13-free-only-pipeline.md) | **مسیر صفر هزینه:** Blender + GitHub Actions + CC0 |
 | [brand/sound-library.md](brand/sound-library.md) | صداهای تأییدشده‌ی کانال (CC0) و جای استفاده‌شان |
+| [production/render/blob_test.py](production/render/blob_test.py) | تست رندر ۲ ثانیه‌ای (Blender، بدون کامپیوتر) |
 
 ## وضعیت امروز
 
@@ -59,9 +60,12 @@
 
 ## قدم بعدی
 
+مخزن ساخته و پوش شد: **https://github.com/kalvll3iz/blop-and-blip** (عمومی، تا اجرای Actions رایگان باشد).
+ورک‌فلو `render-test` در حال اجراست و خروجی `blob-test.mp4` در صفحه‌ی همان اجرا دانلود می‌شود.
+
 ۱. **تو:** ورود 3D Valley از https://3dvalley.com/account/api — بعد ست و HDRI رایگان می‌آید.
-۲. **تو (یا من با اجازه‌ات):** پروژه به یک مخزن عمومی GitHub پوش شود. دقیقه‌های Actions روی مخزن عمومی رایگان است.
-۳. **من:** اجرای ورک‌فلوی `render-test` و تحویل ویدیوی ۲ ثانیه‌ای.
+۲. **من:** نتیجه‌ی تست رندر را می‌گویم و ست آشپزخانه را اضافه می‌کنم.
+۳. ساخت شش قاب کلیدی قسمت ۲.
 
 هزینه‌ی صفر: [docs/13](docs/13-free-only-pipeline.md) — قوس فصل: [docs/10](docs/10-season-arc-and-hooks.md).
 
