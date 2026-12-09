@@ -27,7 +27,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "py"))
 
-from characters import build_blip, build_blop, set_status  # noqa: E402
+from characters import build_blip, build_blop, set_status, srgb  # noqa: E402
 from props import (  # noqa: E402
     build_bread,
     build_lighting,
@@ -57,12 +57,12 @@ BLOP_X = -0.13
 BLIP_HIDE = (-0.31, 0.28, 0.0)
 BLIP_STAGE = (-0.17, 0.08, 0.0)
 BLIP_LANDING = (-0.22, 0.14, 0.0)
-MINT = (0.560, 0.878, 0.788, 1.0)
-FLUFF = (0.66, 0.64, 0.60, 1.0)
-BLUE = (0.353, 0.714, 0.941, 1.0)
-RED = (0.92, 0.16, 0.12, 1.0)
-WARM = (0.98, 0.72, 0.32, 1.0)
-DIM = (0.30, 0.36, 0.42, 1.0)
+MINT = srgb((0.561, 0.878, 0.788))
+FLUFF = srgb((0.66, 0.64, 0.60))
+BLUE = srgb((0.353, 0.714, 0.941))
+RED = srgb((0.92, 0.16, 0.12))
+WARM = srgb((0.98, 0.72, 0.32))
+DIM = srgb((0.30, 0.36, 0.42))
 
 
 def T(seconds):
@@ -154,6 +154,7 @@ def reset_scene():
     scene.cycles.use_denoising = DENOISE
     try:
         scene.view_settings.view_transform = "AgX"
+        scene.view_settings.look = "AgX - Punchy"
     except TypeError:
         pass
     return scene

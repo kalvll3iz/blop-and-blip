@@ -18,15 +18,29 @@ import math
 import bpy
 from mathutils import Matrix
 
+def srgb(color, alpha=1.0):
+    """Brand colours are quoted as sRGB hex; Blender sockets want linear.
+
+    Feeding hex values straight in is why the first renders looked pale: every
+    colour was being read as if it were already linear.
+    """
+
+    def convert(value):
+        value = max(0.0, min(1.0, value))
+        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+    return (convert(color[0]), convert(color[1]), convert(color[2]), alpha)
+
+
 # Locked palette — brand/character-lock.md
-BLOP_BODY = (0.560, 0.878, 0.788, 1.0)   # #8FE0C9
-BLOP_CORE = (0.984, 0.929, 0.796, 1.0)   # #FBEDCB
-BLOP_EYE = (0.996, 0.976, 0.925, 1.0)
-BLOP_IRIS = (0.910, 0.635, 0.235, 1.0)   # #E8A23C
-BLOP_DARK = (0.090, 0.075, 0.070, 1.0)
-BLIP_COPPER = (0.871, 0.541, 0.298, 1.0)  # #DE8A4C
-BLIP_JOINT = (0.231, 0.251, 0.278, 1.0)   # #3B4047
-BLIP_LENS = (0.353, 0.714, 0.941, 1.0)    # #5AB6F0
+BLOP_BODY = srgb((0.561, 0.878, 0.788))    # #8FE0C9
+BLOP_CORE = srgb((0.984, 0.929, 0.796))    # #FBEDCB
+BLOP_EYE = srgb((0.996, 0.976, 0.925))
+BLOP_IRIS = srgb((0.910, 0.635, 0.235))    # #E8A23C
+BLOP_DARK = srgb((0.090, 0.075, 0.070))
+BLIP_COPPER = srgb((0.871, 0.541, 0.298))  # #DE8A4C
+BLIP_JOINT = srgb((0.231, 0.251, 0.278))   # #3B4047
+BLIP_LENS = srgb((0.353, 0.714, 0.941))    # #5AB6F0
 
 # Silhouette targets from the lock: Blop is wider than he is tall, Blip is
 # taller and narrower. Keep these two numbers in sync with the doc.
@@ -102,7 +116,7 @@ def ellipsoid(name, location, radii, mat, segments=48, rings=24):
     return _finish(bpy.context.object, name, mat, scale=radii)
 
 
-def cylinder(name, location, radius, depth, mat, rotation=(0, 0, 0), vertices=32, bevel=0.0):
+def cylinder(name, location, radius, depth, mat, rotation=(0, 0, 0), vertices=64, bevel=0.0):
     bpy.ops.mesh.primitive_cylinder_add(
         vertices=vertices, radius=radius, depth=depth, location=location, rotation=rotation
     )
@@ -302,6 +316,14 @@ def build_blip(at=(0.0, 0.0, 0.0), name="Blip"):
         emission=BLIP_LENS,
         emission_strength=0.7,
     )
+    # The pupil is dark glass with a blue glow: at 6.0 it blew out to white.
+    pupil_mat = make_material(
+        "BlipPupil",
+        srgb((0.10, 0.32, 0.50)),
+        roughness=0.15,
+        emission=BLIP_LENS,
+        emission_strength=1.4,
+    )
     status = make_material(
         "BlipStatus", BLIP_LENS, roughness=0.2, emission=BLIP_LENS, emission_strength=6.0
     )
@@ -388,7 +410,7 @@ def build_blip(at=(0.0, 0.0, 0.0), name="Blip"):
         rotation=(math.radians(90), 0, 0),
     )
     parts.append(lens)
-    pupil = ellipsoid(name + "_pupil", (0.0, -0.062, 0.252), (0.016, 0.008, 0.016), status)
+    pupil = ellipsoid(name + "_pupil", (0.0, -0.062, 0.252), (0.016, 0.008, 0.016), pupil_mat)
     parts.append(pupil)
     for side, x in (("l", -0.055), ("r", 0.055)):
         parts.append(

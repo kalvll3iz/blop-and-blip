@@ -39,6 +39,13 @@ jobs:
           PREVIEW: "1"
         run: blender -b -P production/render/ep001.py
 
+      - name: Fail loudly if nothing rendered
+        run: |
+          # Blender exits 0 even when the script raises, so check the output.
+          count=$(ls production/render/stills/*.png 2>/dev/null | wc -l)
+          echo "$count stills"
+          test "$count" -ge 5
+
       - name: Make preview JPEGs
         if: always()
         run: |

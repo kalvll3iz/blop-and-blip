@@ -95,7 +95,7 @@ def build_vacuum(at=(0.0, 0.0, 0.0), name="Vacuum"):
     parts.append(cylinder(name + "_brush", (0.0, -0.075, 0.008), 0.045, 0.012, bumper))
 
     parent_keep(parts, vac_root)
-    return {"root": vac_root, "led": led, "shell": vac_root, "parts": parts}
+    return {"root": vac_root, "led": led, "shell": vac_root, "bin": bin_box, "parts": parts}
 
 
 # --- set dressing --------------------------------------------------------
