@@ -16,6 +16,8 @@ import os
 import bpy
 
 FRAMES = int(os.environ.get("FRAMES", "32"))
+FIRST = int(os.environ.get("FRAME_START", "1"))
+LAST = int(os.environ.get("FRAME_END", str(FRAMES)))
 RES_X = int(os.environ.get("RES_X", "360"))
 RES_Y = int(os.environ.get("RES_Y", "640"))
 SAMPLES = int(os.environ.get("SAMPLES", "6"))
@@ -40,8 +42,8 @@ BLIP_AT = (-0.34, 0.6, 0.0)
 def reset_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.frame_start = 1
-    scene.frame_end = FRAMES
+    scene.frame_start = FIRST
+    scene.frame_end = LAST
     scene.render.fps = 24
     scene.render.resolution_x = RES_X
     scene.render.resolution_y = RES_Y

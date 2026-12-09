@@ -1,7 +1,7 @@
 name: Blender smoke test
 
-# Renders the free 2 second Blop/Blip test on GitHub's own machines.
-# Public repository: no cost. Result: the blob-test artifact on the run page.
+# Renders the free Blop/Blip test on GitHub's own machines.
+# Public repository: no cost. Four shards render in parallel, one job assembles.
 
 on:
   push:
@@ -12,21 +12,54 @@ on:
   workflow_dispatch:
 
 jobs:
-  render:
+  frames:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Blender and ffmpeg
+      - name: Install Blender
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg libegl1 libgl1
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y blender libegl1 libgl1
           blender --version | head -n 1
 
       - name: Render frames
-        run: blender -b -P production/render/blob_test.py
+        run: |
+          export FRAME_START=$(( ${{ matrix.shard }} * 8 + 1 ))
+          export FRAME_END=$(( (${{ matrix.shard }} + 1) * 8 ))
+          echo "shard ${{ matrix.shard }}: $FRAME_START..$FRAME_END"
+          blender -b -P production/render/blob_test.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shard }}
+          path: production/render/frames/
+          if-no-files-found: error
+
+  assemble:
+    needs: frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: production/render/frames
+          merge-multiple: true
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg
 
       - name: Encode mp4
         run: |
