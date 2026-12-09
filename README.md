@@ -34,6 +34,7 @@
 | [prompts/character-sheet-prompts.md](prompts/character-sheet-prompts.md) | پرامپت آماده‌ی شیت شخصیت (برای وقتی خواستیم تصویر بسازیم) |
 | [episodes/ep001/script.md](episodes/ep001/script.md) | فیلم‌نامه و استوری‌بورد قسمت اول |
 | [episodes/ep002/script.md](episodes/ep002/script.md) | فیلم‌نامه و استوری‌بورد قسمت دوم (ماشین قهوه) |
+| [episodes/ep003/script.md](episodes/ep003/script.md) | فیلم‌نامه و استوری‌بورد قسمت سوم (مسواک برقی) |
 | [brand/character-lock.md](brand/character-lock.md) | مرجع قفل‌شده‌ی کاراکترها، پالت، نسبت اندازه |
 | [docs/09-upload-checklist.md](docs/09-upload-checklist.md) | خروجی نهایی (MP4) و مراحل آپلود در یوتیوب |
 | [docs/10-season-arc-and-hooks.md](docs/10-season-arc-and-hooks.md) | راز فصل، قلاب سه ثانیه‌ی اول، افکت‌های امضا |
@@ -58,7 +59,9 @@
 - [x] تست رندر رایگان روی GitHub پاس شد
 - [x] ورود 3D Valley + ست آشپزخانه (CC0)
 - [x] فیلم‌نامه‌ی قسمت ۲ (ماشین قهوه)
-- [ ] قسمت سوم (مسواک برقی)
+- [x] فیلم‌نامه‌ی قسمت ۳ (مسواک برقی)
+- [x] تست رندر با ست — پاس (۱۲ دقیقه و ۴۵ ثانیه)
+- [ ] نصب صدا روی رندر با ffmpeg
 - [ ] قسمت اول
 
 ## قدم بعدی
