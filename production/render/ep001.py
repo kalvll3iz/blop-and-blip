@@ -29,12 +29,15 @@ sys.path.insert(0, os.path.join(HERE, "..", "py"))
 
 from characters import build_blip, build_blop, set_status, srgb  # noqa: E402
 from props import (  # noqa: E402
-    build_back_wall,
     build_bread,
-    build_counter,
-    build_floor,
-    build_lighting,
+    build_cartoon_counter,
+    build_cartoon_floor,
+    build_cartoon_lighting,
+    build_cartoon_wall,
+    build_dust_motes,
+    build_pendant_lamp,
     build_plant,
+    build_sparkle,
     build_spoon,
     build_vacuum,
 )
@@ -159,9 +162,16 @@ def reset_scene():
     scene.cycles.samples = SAMPLES
     scene.cycles.device = "CPU"
     scene.cycles.use_denoising = DENOISE
+    # A cartoon wants its colours left alone. AgX pulled the mint and the coral
+    # into grey pastel, which is half of why the first set looked dead.
+    for transform in ("Khronos PBR Neutral", "Standard"):
+        try:
+            scene.view_settings.view_transform = transform
+            break
+        except TypeError:
+            continue
     try:
-        scene.view_settings.view_transform = "AgX"
-        scene.view_settings.look = "AgX - Punchy"
+        scene.view_settings.look = "None"
     except TypeError:
         pass
     return scene
@@ -177,7 +187,9 @@ def build_cameras(scene):
     """
     rig = {
         "hero": ((0.42, -0.72, 0.22), (0.00, 0.04, 0.10), 30),
-        "wide": ((0.55, -1.05, 0.30), (0.05, 0.10, 0.12), 26),
+        # The establishing shot is the one that sells the room: back and up
+        # enough to hold the window, the pendant and the counter behind them.
+        "wide": ((0.75, -1.50, 0.45), (0.06, 0.10, 0.28), 22),
         # Backed off enough to hold Blop and the bumper together: at 0.35 m the
         # suction close-up was all jelly and no machine.
         "close": ((0.44, -0.74, 0.24), (0.10, -0.05, 0.10), 40),
@@ -430,17 +442,42 @@ def animate_bread(main, half):
     key_loc(half, 42.0, (0.97, -0.06, 0.09))
 
 
+def animate_sparkles(sparkles):
+    """Three cartoon stars: the bump, the last of the suction, the pop-out.
+
+    They are the cheapest possible emphasis: two crossed bars that flash for a
+    third of a second. Nothing else in the episode moves faster than this.
+    """
+    beats = (8.1, 21.6, 32.1)
+    places = (
+        (-0.12, -0.24, 0.26),
+        (0.02, -0.16, 0.20),
+        (0.16, 0.06, 0.30),
+    )
+    for sparkle, beat, place in zip(sparkles, beats, places):
+        key_loc(sparkle, beat - 0.12, place)
+        key_scale(sparkle, beat - 0.12, 0.001)
+        key_scale(sparkle, beat, (1.0, 1.0, 1.0))
+        key_scale(sparkle, beat + 0.40, 0.001)
+        key_rot(sparkle, beat - 0.12, (0, 0, 0))
+        key_rot(sparkle, beat + 0.40, (0, 0, 150))
+
+
 # --- build and render ----------------------------------------------------
 
 
 def build_scene():
     scene = reset_scene()
-    build_floor()
-    build_back_wall(distance=2.2)
-    # The counter stands close enough to read as a kitchen behind them; at the
-    # old 1.9 m it was a thin strip near the top of the frame.
-    build_counter(at=(0.0, 1.45, 0.0))
-    build_lighting(key_energy=65.0)
+    # The set is half of the appeal of a short, so it is built, dressed and
+    # lit before anything is animated: chequerboard floor and rug, tiled
+    # splashback, a lit window, coral cabinets with jars, a pendant over the
+    # action, and dust in the air for it all to sparkle in.
+    build_cartoon_floor()
+    build_cartoon_wall(distance=2.30)
+    build_cartoon_counter(at=(0.0, 1.40, 0.0))
+    build_pendant_lamp()
+    build_dust_motes()
+    build_cartoon_lighting(key_energy=180.0)
     build_cameras(scene)
 
     blop = build_blop(at=(BLOP_X, 0.0, 0.0))
@@ -461,11 +498,16 @@ def build_scene():
         for index in range(3)
     ]
 
+    sparkles = [
+        build_sparkle(name="Sparkle%d" % index) for index in range(3)
+    ]
+
     animate_blop(blop)
     animate_blip(blip)
     animate_vacuum(vacuum)
     animate_spoons(spoons)
     animate_bread(bread_main, bread_half)
+    animate_sparkles(sparkles)
     return scene
 
 
