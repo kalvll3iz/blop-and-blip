@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بلاپ و بلیپ — تماشا</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --mint: #8fe0c9;
+    --copper: #de8a4c;
+    --bg: #101312;
+    --panel: #191e1c;
+    --dim: #8b9490;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: #f2f2ef;
+    font: 16px/1.6 -apple-system, "SF Pro Text", "Vazirmatn", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 14px calc(24px + env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+  header {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+  h1 span { color: var(--mint); }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid #2f3835;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .badge.final { color: #0d1a17; background: var(--mint); border-color: var(--mint); }
+  .badge.draft { color: var(--copper); border-color: #4a3627; }
+  .stage {
+    width: 100%;
+    max-width: 460px;
+    border-radius: 18px;
+    background: var(--panel);
+    overflow: hidden;
+    border: 1px solid #242b28;
+    aspect-ratio: 9 / 16;
+    display: grid;
+    place-items: center;
+  }
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+    display: block;
+  }
+  .empty {
+    padding: 24px;
+    text-align: center;
+    color: var(--dim);
+    font-size: 15px;
+  }
+  .empty strong { display: block; color: #f2f2ef; margin-bottom: 8px; font-size: 16px; }
+  .meta {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .meta span {
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid #242b28;
+  }
+  footer {
+    width: 100%;
+    max-width: 460px;
+    font-size: 13px;
+    color: #6f7a76;
+    line-height: 1.7;
+  }
+  footer code { color: var(--mint); }
+</style>
+</head>
+<body>
+<header>
+  <h1>بلاپ <span>و</span> بلیپ</h1>
+  <span class="badge" id="badge">در حال بررسی</span>
+</header>
+
+<div class="stage" id="stage">
+  <video id="player" controls playsinline preload="metadata" hidden></video>
+  <div class="empty" id="empty">
+    <strong>هنوز ویدیویی منتشر نشده</strong>
+    رندر را از تب Actions پروژه اجرا کن؛ خروجی خودش روی همین صفحه می‌آید.
+  </div>
+</div>
+
+<div class="meta" id="meta" hidden>
+  <span id="m-res">—</span>
+  <span id="m-len">—</span>
+  <span id="m-size">—</span>
+</div>
+
+<footer>
+  قسمت اول: جاروبرقی. بدون یک کلمه؛ صدا زبانشان است.
+  <br>
+  نسخه‌ی آماده‌ی آپلود: <code>EP001_blop-and-blip.mp4</code> — ۱۰۸۰×۱۹۲۰.
+</footer>
+
+<script>
+  // The render workflow commits the cut into preview/. The final master wins
+  // over the draft, so this page shows the best file that is actually there.
+  const CANDIDATES = [
+    { src: "preview/EP001_blop-and-blip.mp4", label: "نسخه نهایی", kind: "final" },
+    { src: "preview/EP001_draft.mp4", label: "پیش‌نویس", kind: "draft" }
+  ];
+
+  const player = document.getElementById("player");
+  const empty = document.getElementById("empty");
+  const badge = document.getElementById("badge");
+  const meta = document.getElementById("meta");
+
+  async function exists(src) {
+    try {
+      const response = await fetch(src, { method: "HEAD", cache: "no-store" });
+      if (!response.ok) return false;
+      // A single-page fallback can answer 200 with HTML for a missing file.
+      const type = response.headers.get("content-type") || "";
+      return type.includes("video") || type.includes("mp4") || type.includes("octet-stream");
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function humanSize(bytes) {
+    if (!bytes) return null;
+    const mb = bytes / (1024 * 1024);
+    return mb >= 1 ? mb.toFixed(1) + " MB" : Math.round(bytes / 1024) + " KB";
+  }
+
+  (async () => {
+    for (const candidate of CANDIDATES) {
+      if (!(await exists(candidate.src))) continue;
+      player.src = candidate.src;
+      player.hidden = false;
+      empty.hidden = true;
+      badge.textContent = candidate.label;
+      badge.className = "badge " + candidate.kind;
+      player.addEventListener("loadedmetadata", () => {
+        document.getElementById("m-res").textContent =
+          player.videoWidth + "×" + player.videoHeight;
+        document.getElementById("m-len").textContent =
+          player.duration.toFixed(1) + " ثانیه";
+        const file = performance.getEntriesByName(candidate.src).pop();
+        const size = humanSize(file && file.transferSize);
+        if (size) document.getElementById("m-size").textContent = size;
+        meta.hidden = false;
+      });
+      return;
+    }
+    badge.textContent = "خالی";
+  })();
+</script>
+</body>
+</html>

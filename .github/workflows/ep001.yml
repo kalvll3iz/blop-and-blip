@@ -23,7 +23,9 @@ on:
         default: final
 
 permissions:
-  contents: read
+  # write, so the assemble job can commit the cut to preview/ for the watch
+  # page in index.html; the frames themselves are never committed.
+  contents: write
 
 jobs:
   frames:
@@ -157,3 +159,26 @@ jobs:
             production/render/EP001_draft.mp4
             production/sound/track.wav
           if-no-files-found: error
+
+      - name: Publish the cut to the watch page
+        run: |
+          # index.html looks for the final first and the draft second. Copying
+          # the cut here is what makes it playable from the app's Run button,
+          # without hunting for the artifact at the bottom of the run page.
+          mkdir -p preview
+          for file in EP001_blop-and-blip.mp4 EP001_draft.mp4; do
+            if [ -f "production/render/$file" ]; then
+              cp "production/render/$file" "preview/$file"
+              echo "published preview/$file ($(du -h "preview/$file" | cut -f1))"
+            fi
+          done
+          git config user.name "blop-render-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add preview
+          if git diff --staged --quiet; then
+            echo "nothing new to publish"
+            exit 0
+          fi
+          git commit -m "publish: episode 1 cut"
+          git pull --rebase origin main
+          git push
