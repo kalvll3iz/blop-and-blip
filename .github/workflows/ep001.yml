@@ -4,9 +4,23 @@ name: Episode 1 render
 # assembles the cut, mixes the generated soundtrack and upscales to 1080x1920.
 # Public repository, so the minutes are free. Run it by hand from the Actions
 # tab once the preview stills look right.
+#
+# Quality, picked when the run starts:
+#   draft  renders 360x640 at 6 samples and stops there: the whole 42 seconds
+#          in about 10 minutes, to judge timing and the gag before spending a
+#          final render. Output: EP001_draft.mp4.
+#   final  renders 720x1280 at 8 samples with denoising and masters the cut to
+#          1080x1920. About 25 minutes of wall clock, measured at 15 s a frame.
+#          Output: EP001_blop-and-blip.mp4.
 
 on:
   workflow_dispatch:
+    inputs:
+      quality:
+        description: "draft = whole episode fast, at 360p; final = mastered 1080x1920"
+        type: choice
+        options: [draft, final]
+        default: final
 
 permissions:
   contents: read
@@ -31,10 +45,10 @@ jobs:
 
       - name: Render frames
         env:
-          RES_X: "720"
-          RES_Y: "1280"
-          SAMPLES: "8"
-          DENOISE: "1"
+          RES_X: ${{ inputs.quality == 'draft' && '360' || '720' }}
+          RES_Y: ${{ inputs.quality == 'draft' && '640' || '1280' }}
+          SAMPLES: ${{ inputs.quality == 'draft' && '6' || '8' }}
+          DENOISE: ${{ inputs.quality == 'draft' && '0' || '1' }}
         run: |
           export FRAME_START=$(( ${{ matrix.shard }} * 63 + 1 ))
           export FRAME_END=$(( (${{ matrix.shard }} + 1) * 63 ))
@@ -93,7 +107,8 @@ jobs:
             -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest \
             production/render/ep001_720_sound.mp4
 
-      - name: Upscale to 1080x1920 and master the audio
+      - name: Master to 1080x1920
+        if: inputs.quality == 'final'
         run: |
           ffmpeg -y -loglevel error -i production/render/ep001_720_sound.mp4 \
             -vf "scale=1080:1920:flags=lanczos,unsharp=5:5:0.5:3:3:0.0" \
@@ -101,11 +116,28 @@ jobs:
             -c:a aac -b:a 192k -ar 48000 -af "loudnorm=I=-14:TP=-1.5:LRA=11" \
             production/render/EP001_blop-and-blip.mp4
 
+      - name: Keep the draft cut as it is
+        if: inputs.quality == 'draft'
+        run: |
+          mv production/render/ep001_720_sound.mp4 production/render/EP001_draft.mp4
+          ffprobe -v error -show_entries format=duration -show_entries stream=width,height -of default=nw=1 \
+            production/render/EP001_draft.mp4
+
       - uses: actions/upload-artifact@v4
+        if: inputs.quality == 'final'
         with:
           name: ep001-final
           path: |
             production/render/EP001_blop-and-blip.mp4
             production/render/ep001_720_sound.mp4
+            production/sound/track.wav
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.quality == 'draft'
+        with:
+          name: ep001-draft
+          path: |
+            production/render/EP001_draft.mp4
             production/sound/track.wav
           if-no-files-found: error
