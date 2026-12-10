@@ -360,9 +360,9 @@ def animate_blip(blip):
     # Sighs once the floor is clean, then climbs up beside Blop on the lid.
     key_loc(root, 37.8, (0.20, 0.24, 0.0))
     key_loc(root, 38.8, (0.30, 0.12, 0.0))
-    key_loc(root, 39.6, (0.27, 0.12, 0.09))
-    key_loc(root, 40.0, (0.27, 0.12, 0.09))
-    key_loc(root, 42.0, (1.06, 0.12, 0.09))
+    key_loc(root, 39.6, (0.24, 0.10, 0.09))
+    key_loc(root, 40.0, (0.24, 0.10, 0.09))
+    key_loc(root, 42.0, (1.03, 0.10, 0.09))
     key_rot(head, 34.0, (0, 0, 0))
     key_rot(head, 36.0, (0, 12, 0))
     key_rot(head, 38.0, (0, 0, 0))
