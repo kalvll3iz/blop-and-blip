@@ -55,8 +55,8 @@ PREVIEW_SECONDS = (
 
 BLOP_X = -0.13
 BLIP_HIDE = (-0.31, 0.28, 0.0)
-BLIP_STAGE = (-0.17, 0.08, 0.0)
-BLIP_LANDING = (-0.22, 0.14, 0.0)
+BLIP_STAGE = (-0.17, -0.20, 0.0)
+BLIP_LANDING = (-0.24, -0.18, 0.0)
 MINT = srgb((0.561, 0.878, 0.788))
 FLUFF = srgb((0.66, 0.64, 0.60))
 BLUE = srgb((0.353, 0.714, 0.941))
@@ -316,7 +316,7 @@ def animate_blip(blip):
     # The bump: a full roll forward, then he lands a little further back.
     key_loc(root, 8.0, BLIP_STAGE)
     key_rot(root, 8.0, (0, 0, 0))
-    key_loc(root, 9.0, (-0.22, 0.12, 0.12))
+    key_loc(root, 9.0, (-0.22, -0.20, 0.12))
     key_rot(root, 9.0, (180, 0, 0))
     key_loc(root, 10.0, BLIP_LANDING)
     key_rot(root, 10.0, (360, 0, 0))
