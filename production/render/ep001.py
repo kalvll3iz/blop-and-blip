@@ -405,7 +405,7 @@ def build_scene():
     blip = build_blip(at=BLIP_HIDE)
     set_status(blip, BLUE, 5.0)
     vacuum = build_vacuum(at=(0.62, 0.0, 0.0))
-    build_plant(at=(-0.30, 0.26, 0.0))
+    build_plant(at=(-0.52, 0.40, 0.0))
     bread_main = build_bread(at=(0.03, -0.02, 0.0), name="BreadMain")
     bread_half = build_bread(at=(0.13, -0.06, 0.09), name="BreadHalf")
     spoons = [
