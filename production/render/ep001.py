@@ -55,10 +55,15 @@ PREVIEW_SECONDS = (
     20.5, 23.0, 26.0, 29.0, 31.4, 33.0, 35.0, 37.0, 39.0, 41.5,
 )
 
-BLOP_X = -0.13
-BLIP_HIDE = (-0.31, 0.28, 0.0)
-BLIP_STAGE = (-0.17, -0.20, 0.0)
-BLIP_LANDING = (-0.24, -0.18, 0.0)
+# Radii, read from characters.py and props.py: Blop 0.11, Blip 0.07, and the
+# vacuum 0.17 with its bumper. Every position below keeps those discs apart.
+# The first pass drove the vacuum straight through both characters, which the
+# stills showed as Blop standing on the machine.
+BLOP_X = -0.21
+BLIP_HIDE = (-0.40, 0.18, 0.0)
+BLIP_STAGE = (-0.30, -0.16, 0.0)
+BLIP_LANDING = (-0.36, -0.24, 0.0)
+BLIP_BLOCK = (-0.05, -0.22, 0.0)
 MINT = srgb((0.561, 0.878, 0.788))
 FLUFF = srgb((0.66, 0.64, 0.60))
 BLUE = srgb((0.353, 0.714, 0.941))
@@ -206,14 +211,17 @@ def animate_vacuum(vac):
     root = vac["root"]
     # Drives in from the right, bumps Blip, reverses through the spoons,
     # sucks up the bread, then waits with Blop inside it.
-    key_loc(root, 0.0, (0.62, 0.0, 0.0))
-    key_loc(root, 2.5, (0.10, 0.0, 0.0))
-    key_loc(root, 6.0, (0.10, 0.0, 0.0))
-    key_loc(root, 8.0, (-0.10, 0.0, 0.0))
-    key_loc(root, 10.0, (-0.10, 0.0, 0.0))
-    key_loc(root, 14.0, (0.12, 0.0, 0.0))
-    key_loc(root, 40.0, (0.12, 0.0, 0.0))
-    key_loc(root, 42.0, (0.95, 0.0, 0.0))
+    key_loc(root, 0.0, (0.62, 0.02, 0.0))
+    key_loc(root, 2.5, (0.10, 0.02, 0.0))
+    key_loc(root, 6.0, (0.10, 0.02, 0.0))
+    # The bump is a short lurch towards the camera, not a drive across the
+    # floor: Blip stands in front of the bumper, where the machine can reach
+    # him without rolling over Blop.
+    key_loc(root, 8.0, (0.10, -0.08, 0.0))
+    key_loc(root, 10.0, (0.10, -0.08, 0.0))
+    key_loc(root, 14.0, (0.16, -0.02, 0.0))
+    key_loc(root, 40.0, (0.16, -0.02, 0.0))
+    key_loc(root, 42.0, (0.95, -0.02, 0.0))
     linear(root)
 
     # A small lurch when it hits Blip.
@@ -257,34 +265,36 @@ def animate_blop(blop):
     key_scale(root, 16.2, (1.10, 1.10, 0.90))
     key_scale(root, 17.2, 1.0)
 
-    # Suction, 18 to 22: stretched towards the nozzle, then gone.
+    # Suction, 18 to 22: dragged across the floor towards the bumper, stretched
+    # thin, then gone. He is already tiny when he reaches it, so the meshes
+    # never interpenetrate.
     key_loc(root, 18.0, (BLOP_X, 0.0, 0.0))
-    key_loc(root, 19.0, (-0.05, -0.02, 0.0))
+    key_loc(root, 19.0, (-0.12, -0.06, 0.0))
     key_scale(root, 19.0, (1.35, 0.80, 0.85))
-    key_loc(root, 20.5, (0.02, -0.06, 0.0))
+    key_loc(root, 20.5, (0.00, -0.12, 0.0))
     key_scale(root, 20.5, (1.60, 0.70, 0.70))
-    key_loc(root, 21.5, (0.09, -0.12, 0.0))
+    key_loc(root, 21.5, (0.06, -0.15, 0.0))
     key_scale(root, 21.5, (1.90, 0.50, 0.50))
-    key_loc(root, 22.0, (0.12, -0.14, 0.0))
+    key_loc(root, 22.0, (0.09, -0.17, 0.0))
     key_scale(root, 22.0, 0.001)
 
     # Inside the vacuum until the bin lifts at 31.4.
-    key_loc(root, 31.9, (0.12, -0.14, 0.0))
+    key_loc(root, 31.9, (0.09, -0.17, 0.0))
     key_scale(root, 31.9, 0.001)
 
-    # Pops out of the bin covered in fluff, and lands behind the vacuum.
+    # Pops out of the bin covered in fluff, and lands clear of the machine.
     key_color(fluff, 0.0, MINT)
     key_color(fluff, 31.9, MINT)
     key_color(fluff, 32.0, FLUFF)
-    key_loc(root, 32.0, (0.12, 0.07, 0.10))
+    key_loc(root, 32.0, (0.16, 0.03, 0.10))
     key_scale(root, 32.0, 0.2)
     key_scale(root, 32.5, (1.40, 1.40, 1.20))
-    key_loc(root, 33.2, (0.15, 0.26, 0.0))
+    key_loc(root, 33.2, (0.22, 0.30, 0.0))
     key_scale(root, 33.2, 1.0)
 
     # Solution: he walks onto the clean floor, then shakes the dust off.
-    key_loc(root, 35.5, (-0.02, 0.26, 0.0))
-    key_loc(root, 36.0, (-0.02, 0.26, 0.0))
+    key_loc(root, 35.5, (-0.06, 0.26, 0.0))
+    key_loc(root, 36.0, (-0.06, 0.26, 0.0))
     key_rot(root, 36.0, (0, 0, 0))
     key_rot(root, 36.2, (0, 0, -12))
     key_rot(root, 36.4, (0, 0, 12))
@@ -293,11 +303,11 @@ def animate_blop(blop):
     key_rot(root, 37.0, (0, 0, 0))
 
     # Climbs onto the switched-off vacuum, and rides out with it.
-    key_loc(root, 38.0, (-0.02, 0.26, 0.0))
-    key_loc(root, 38.6, (0.03, 0.12, 0.22))
-    key_loc(root, 39.2, (0.08, 0.0, 0.10))
-    key_loc(root, 40.0, (0.08, 0.0, 0.10))
-    key_loc(root, 42.0, (0.91, 0.0, 0.10))
+    key_loc(root, 38.0, (-0.06, 0.26, 0.0))
+    key_loc(root, 38.6, (0.02, 0.10, 0.20))
+    key_loc(root, 39.2, (0.06, 0.02, 0.11))
+    key_loc(root, 40.0, (0.06, 0.02, 0.11))
+    key_loc(root, 42.0, (0.89, 0.06, 0.11))
 
 
 def animate_blip(blip):
@@ -321,22 +331,25 @@ def animate_blip(blip):
     key_rot(arm_l, 7.8, (-90, 0, 0))
     key_rot(arm_l, 8.2, (0, 0, 0))
 
-    # The bump: a full roll forward, then he lands a little further back.
-    key_loc(root, 8.0, BLIP_STAGE)
-    key_rot(root, 8.0, (0, 0, 0))
-    key_loc(root, 9.0, (-0.22, -0.20, 0.12))
-    key_rot(root, 9.0, (180, 0, 0))
-    key_loc(root, 10.0, BLIP_LANDING)
-    key_rot(root, 10.0, (360, 0, 0))
+    # He steps into the path to stop it, and it bumps him anyway: a full roll
+    # forward, then he lands further back.
+    key_loc(root, 7.4, BLIP_STAGE)
+    key_loc(root, 7.9, BLIP_BLOCK)
+    key_rot(root, 7.9, (0, 0, 0))
+    key_loc(root, 8.6, (-0.05, -0.34, 0.10))
+    key_rot(root, 8.6, (180, 0, 0))
+    key_loc(root, 9.6, BLIP_LANDING)
+    key_rot(root, 9.6, (360, 0, 0))
 
-    # Circles the vacuum in a panic, from 22 to 31.
+    # Circles the vacuum in a panic, from 22 to 31, and ends beside the bin
+    # so the arm can actually reach the lid. The circle keeps clear of it.
     key_loc(root, 22.0, BLIP_LANDING)
-    key_loc(root, 23.5, (-0.28, 0.00, 0.0))
-    key_loc(root, 25.0, (-0.16, -0.28, 0.0))
-    key_loc(root, 27.0, (0.12, -0.42, 0.0))
-    key_loc(root, 29.0, (0.42, -0.20, 0.0))
-    key_loc(root, 30.5, (0.44, 0.10, 0.0))
-    key_loc(root, 31.0, (0.12, 0.42, 0.0))
+    key_loc(root, 23.5, (-0.28, 0.04, 0.0))
+    key_loc(root, 25.0, (-0.16, -0.26, 0.0))
+    key_loc(root, 27.0, (0.14, -0.38, 0.0))
+    key_loc(root, 29.0, (0.40, -0.16, 0.0))
+    key_loc(root, 30.5, (0.34, 0.14, 0.0))
+    key_loc(root, 31.0, (0.22, 0.22, 0.0))
 
     # Opens the bin at 31 with his arm, and stays there watching.
     key_rot(arm_r, 30.8, (0, 0, 0))
@@ -344,11 +357,12 @@ def animate_blip(blip):
     key_rot(arm_r, 32.2, (-90, 0, 0))
     key_rot(arm_r, 32.6, (0, 0, 0))
 
-    # Sighs once the floor is clean, then climbs onto the vacuum.
-    key_loc(root, 37.8, (0.12, 0.42, 0.0))
-    key_loc(root, 38.8, (0.18, 0.02, 0.10))
-    key_loc(root, 40.0, (0.18, 0.02, 0.10))
-    key_loc(root, 42.0, (1.01, 0.02, 0.10))
+    # Sighs once the floor is clean, then climbs up beside Blop on the lid.
+    key_loc(root, 37.8, (0.20, 0.24, 0.0))
+    key_loc(root, 38.8, (0.30, 0.12, 0.0))
+    key_loc(root, 39.6, (0.27, 0.12, 0.09))
+    key_loc(root, 40.0, (0.27, 0.12, 0.09))
+    key_loc(root, 42.0, (1.06, 0.12, 0.09))
     key_rot(head, 34.0, (0, 0, 0))
     key_rot(head, 36.0, (0, 12, 0))
     key_rot(head, 38.0, (0, 0, 0))
@@ -420,9 +434,11 @@ def build_scene():
     build_plant(at=(-0.52, 0.40, 0.0))
     bread_main = build_bread(at=(0.03, -0.02, 0.0), name="BreadMain")
     bread_half = build_bread(at=(0.13, -0.06, 0.09), name="BreadHalf")
+    # The spoons stand up in front of the machine, clear of its 0.17 m disc;
+    # at their old spots they came up straight through the vacuum shell.
     spoons = [
         build_spoon(
-            at=(0.02 + index * 0.055, 0.02 - index * 0.01, 0.0),
+            at=(0.00 + index * 0.06, -0.28, 0.0),
             name="Spoon%d" % index,
             rotation_z=math.radians(-12 + 8 * index),
         )
