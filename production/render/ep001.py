@@ -305,6 +305,9 @@ def animate_blop(blop):
     key_rot(root, 36.6, (0, 0, -12))
     key_rot(root, 36.8, (0, 0, 12))
     key_rot(root, 37.0, (0, 0, 0))
+    # The shake is what gets the dust off him; without this key the fluff colour
+    # stayed on for the ride-out, and he ended the episode grey.
+    key_color(fluff, 36.4, MINT)
 
     # Climbs onto the switched-off vacuum, and rides out with it.
     key_loc(root, 38.0, (-0.06, 0.26, 0.0))
@@ -347,9 +350,11 @@ def animate_blip(blip):
     key_rot(root, 8.4, (90, 0, 0))
     key_loc(root, 8.9, (-0.18, -0.30, 0.30))
     key_rot(root, 8.9, (180, 0, 0))
-    key_loc(root, 9.3, (-0.28, -0.28, 0.12))
+    key_loc(root, 9.3, (-0.22, -0.28, 0.12))
     key_rot(root, 9.3, (270, 0, 0))
-    key_loc(root, 9.8, BLIP_LANDING)
+    # He lands at the left of frame, not off it: at -0.36 he was outside the
+    # hero camera for the whole punchline of the bump.
+    key_loc(root, 9.8, (-0.24, -0.20, 0.0))
     key_rot(root, 9.8, (360, 0, 0))
 
     # Circles the vacuum in a panic, from 22 to 31, and ends beside the bin
