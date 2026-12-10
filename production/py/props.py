@@ -45,9 +45,14 @@ def root(name, location):
 
 
 def attach(children, parent):
+    """Children are built relative to their root, so keep the identity inverse.
+
+    A translated inverse here cancelled the root's location and dropped the
+    whole counter, plant and spoons at the origin, in front of the characters.
+    """
     for child in children:
         child.parent = parent
-        child.matrix_parent_inverse = Matrix.Translation(-parent.location)
+        child.matrix_parent_inverse = Matrix.Identity(4)
 
 
 def parent_keep(children, parent):
