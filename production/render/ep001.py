@@ -29,12 +29,14 @@ sys.path.insert(0, os.path.join(HERE, "..", "py"))
 
 from characters import build_blip, build_blop, set_status, srgb  # noqa: E402
 from props import (  # noqa: E402
+    build_back_wall,
     build_bread,
+    build_counter,
+    build_floor,
     build_lighting,
     build_plant,
     build_spoon,
     build_vacuum,
-    build_wall,
 )
 
 FPS = 24
@@ -161,12 +163,18 @@ def reset_scene():
 
 
 def build_cameras(scene):
-    """Fixed cameras, switched by markers: the script forbids camera moves."""
+    """Fixed cameras, switched by markers: the script forbids camera moves.
+
+    All four sit above the characters and slightly to the side. The first
+    straight-on, floor-level rig flattened depth into height, so Blop — who is
+    in front of the vacuum, on the -Y side — read as standing on top of it.
+    A three-quarter view keeps the front-to-back offsets legible.
+    """
     rig = {
-        "hero": ((0.00, -1.05, 0.085), (0.00, 0.00, 0.10), 30),
-        "wide": ((0.12, -1.60, 0.30), (0.20, 0.00, 0.10), 28),
-        "close": ((0.10, -0.62, 0.14), (0.10, 0.00, 0.10), 50),
-        "ride": ((0.45, -2.00, 0.40), (0.45, 0.00, 0.10), 24),
+        "hero": ((0.72, -1.02, 0.30), (0.02, 0.06, 0.11), 34),
+        "wide": ((0.95, -1.55, 0.42), (0.06, 0.10, 0.12), 30),
+        "close": ((0.50, -0.70, 0.22), (0.05, 0.02, 0.11), 48),
+        "ride": ((0.80, -2.00, 0.55), (0.10, 0.10, 0.14), 26),
     }
     cameras = {}
     for name, (location, target, lens) in rig.items():
@@ -397,7 +405,11 @@ def animate_bread(main, half):
 
 def build_scene():
     scene = reset_scene()
-    build_wall()
+    build_floor()
+    build_back_wall(distance=2.2)
+    # The counter stands close enough to read as a kitchen behind them; at the
+    # old 1.9 m it was a thin strip near the top of the frame.
+    build_counter(at=(0.0, 1.45, 0.0))
     build_lighting(key_energy=65.0)
     build_cameras(scene)
 
