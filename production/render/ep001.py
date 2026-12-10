@@ -65,7 +65,7 @@ BLIP_STAGE = (-0.30, -0.16, 0.0)
 BLIP_LANDING = (-0.36, -0.24, 0.0)
 BLIP_BLOCK = (-0.05, -0.22, 0.0)
 MINT = srgb((0.561, 0.878, 0.788))
-FLUFF = srgb((0.66, 0.64, 0.60))
+FLUFF = srgb((0.82, 0.80, 0.75))
 BLUE = srgb((0.353, 0.714, 0.941))
 RED = srgb((0.92, 0.16, 0.12))
 WARM = srgb((0.98, 0.72, 0.32))
@@ -178,8 +178,12 @@ def build_cameras(scene):
     rig = {
         "hero": ((0.42, -0.72, 0.22), (0.00, 0.04, 0.10), 30),
         "wide": ((0.55, -1.05, 0.30), (0.05, 0.10, 0.12), 26),
-        "close": ((0.30, -0.55, 0.18), (0.03, 0.00, 0.11), 45),
-        "ride": ((0.45, -1.40, 0.35), (0.10, 0.05, 0.13), 24),
+        # Backed off enough to hold Blop and the bumper together: at 0.35 m the
+        # suction close-up was all jelly and no machine.
+        "close": ((0.44, -0.74, 0.24), (0.10, -0.05, 0.10), 40),
+        # Aimed down the floor the machine drives along, so the two of them
+        # riding out stay in frame instead of leaving by the right edge.
+        "ride": ((1.25, -1.30, 0.38), (0.72, 0.00, 0.12), 28),
     }
     cameras = {}
     for name, (location, target, lens) in rig.items():
@@ -332,14 +336,21 @@ def animate_blip(blip):
     key_rot(arm_l, 8.2, (0, 0, 0))
 
     # He steps into the path to stop it, and it bumps him anyway: a full roll
-    # forward, then he lands further back.
+    # forward, then he lands further back. The roll has to climb as it turns,
+    # because Blip is modelled from z = 0 upwards: a 180 degree flip about his
+    # origin leaves him hanging under the floor, which is where he vanished in
+    # the still at 9.6.
     key_loc(root, 7.4, BLIP_STAGE)
     key_loc(root, 7.9, BLIP_BLOCK)
     key_rot(root, 7.9, (0, 0, 0))
-    key_loc(root, 8.6, (-0.05, -0.34, 0.10))
-    key_rot(root, 8.6, (180, 0, 0))
-    key_loc(root, 9.6, BLIP_LANDING)
-    key_rot(root, 9.6, (360, 0, 0))
+    key_loc(root, 8.4, (-0.08, -0.30, 0.10))
+    key_rot(root, 8.4, (90, 0, 0))
+    key_loc(root, 8.9, (-0.18, -0.30, 0.30))
+    key_rot(root, 8.9, (180, 0, 0))
+    key_loc(root, 9.3, (-0.28, -0.28, 0.12))
+    key_rot(root, 9.3, (270, 0, 0))
+    key_loc(root, 9.8, BLIP_LANDING)
+    key_rot(root, 9.8, (360, 0, 0))
 
     # Circles the vacuum in a panic, from 22 to 31, and ends beside the bin
     # so the arm can actually reach the lid. The circle keeps clear of it.

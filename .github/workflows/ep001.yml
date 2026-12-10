@@ -47,7 +47,7 @@ jobs:
         env:
           RES_X: ${{ inputs.quality == 'draft' && '360' || '1080' }}
           RES_Y: ${{ inputs.quality == 'draft' && '640' || '1920' }}
-          SAMPLES: ${{ inputs.quality == 'draft' && '6' || '10' }}
+          SAMPLES: ${{ inputs.quality == 'draft' && '6' || '12' }}
           DENOISE: ${{ inputs.quality == 'draft' && '0' || '1' }}
         run: |
           export FRAME_START=$(( ${{ matrix.shard }} * 63 + 1 ))
@@ -118,7 +118,7 @@ jobs:
           # the upload master, so it takes the high bitrate, the BT.709 tags
           # YouTube expects, fast start, and a -14 LUFS pass on the sound.
           ffmpeg -y -loglevel error -i production/render/ep001_cut_sound.mp4 \
-            -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -profile:v high -level 4.2 \
+            -c:v libx264 -preset slow -crf 17 -tune animation -pix_fmt yuv420p -profile:v high -level 4.2 \
             -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
             -movflags +faststart \
             -c:a aac -b:a 192k -ar 48000 -ac 2 -af "loudnorm=I=-14:TP=-1.5:LRA=11" \
