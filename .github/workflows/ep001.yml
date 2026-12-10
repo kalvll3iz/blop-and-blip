@@ -9,9 +9,9 @@ name: Episode 1 render
 #   draft  renders 360x640 at 6 samples and stops there: the whole 42 seconds
 #          in about 10 minutes, to judge timing and the gag before spending a
 #          final render. Output: EP001_draft.mp4.
-#   final  renders 720x1280 at 8 samples with denoising and masters the cut to
-#          1080x1920. About 25 minutes of wall clock, measured at 15 s a frame.
-#          Output: EP001_blop-and-blip.mp4.
+#   final  renders at the upload resolution itself, 1080x1920 at 10 samples
+#          with denoising, so nothing is upscaled: 63 frames a shard, about
+#          45 minutes of wall clock. Output: EP001_blop-and-blip.mp4.
 
 on:
   workflow_dispatch:
@@ -45,9 +45,9 @@ jobs:
 
       - name: Render frames
         env:
-          RES_X: ${{ inputs.quality == 'draft' && '360' || '720' }}
-          RES_Y: ${{ inputs.quality == 'draft' && '640' || '1280' }}
-          SAMPLES: ${{ inputs.quality == 'draft' && '6' || '8' }}
+          RES_X: ${{ inputs.quality == 'draft' && '360' || '1080' }}
+          RES_Y: ${{ inputs.quality == 'draft' && '640' || '1920' }}
+          SAMPLES: ${{ inputs.quality == 'draft' && '6' || '10' }}
           DENOISE: ${{ inputs.quality == 'draft' && '0' || '1' }}
         run: |
           export FRAME_START=$(( ${{ matrix.shard }} * 63 + 1 ))
@@ -89,11 +89,15 @@ jobs:
             exit 1
           fi
 
-      - name: Encode 720p cut
+      - name: Encode the cut
         run: |
+          # The frames are the final resolution, so this is the only encode
+          # before the master: keep it lossless enough that the master pass is
+          # the one that decides the upload quality.
           ffmpeg -y -loglevel error -framerate 24 -i production/render/frames/%04d.png \
-            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
-            production/render/ep001_720.mp4
+            -c:v libx264 -preset slow -crf 14 -pix_fmt yuv420p \
+            -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+            production/render/ep001_cut.mp4
 
       - name: Build the soundtrack
         run: |
@@ -102,24 +106,36 @@ jobs:
 
       - name: Mux the sound
         run: |
-          ffmpeg -y -loglevel error -i production/render/ep001_720.mp4 \
+          ffmpeg -y -loglevel error -i production/render/ep001_cut.mp4 \
             -i production/sound/track.wav \
-            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest \
-            production/render/ep001_720_sound.mp4
+            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ac 2 -shortest \
+            production/render/ep001_cut_sound.mp4
 
-      - name: Master to 1080x1920
+      - name: Master for YouTube
         if: inputs.quality == 'final'
         run: |
-          ffmpeg -y -loglevel error -i production/render/ep001_720_sound.mp4 \
-            -vf "scale=1080:1920:flags=lanczos,unsharp=5:5:0.5:3:3:0.0" \
-            -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -movflags +faststart \
-            -c:a aac -b:a 192k -ar 48000 -af "loudnorm=I=-14:TP=-1.5:LRA=11" \
+          # Nothing is scaled here: the frames came out at 1080x1920. This is
+          # the upload master, so it takes the high bitrate, the BT.709 tags
+          # YouTube expects, fast start, and a -14 LUFS pass on the sound.
+          ffmpeg -y -loglevel error -i production/render/ep001_cut_sound.mp4 \
+            -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -profile:v high -level 4.2 \
+            -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+            -movflags +faststart \
+            -c:a aac -b:a 192k -ar 48000 -ac 2 -af "loudnorm=I=-14:TP=-1.5:LRA=11" \
+            production/render/EP001_blop-and-blip.mp4
+
+      - name: Check the master
+        if: inputs.quality == 'final'
+        run: |
+          ffprobe -v error -select_streams v:0 \
+            -show_entries stream=width,height,r_frame_rate,codec_name,pix_fmt \
+            -show_entries format=duration,size -of default=nw=1 \
             production/render/EP001_blop-and-blip.mp4
 
       - name: Keep the draft cut as it is
         if: inputs.quality == 'draft'
         run: |
-          mv production/render/ep001_720_sound.mp4 production/render/EP001_draft.mp4
+          mv production/render/ep001_cut_sound.mp4 production/render/EP001_draft.mp4
           ffprobe -v error -show_entries format=duration -show_entries stream=width,height -of default=nw=1 \
             production/render/EP001_draft.mp4
 
@@ -129,7 +145,7 @@ jobs:
           name: ep001-final
           path: |
             production/render/EP001_blop-and-blip.mp4
-            production/render/ep001_720_sound.mp4
+            production/render/ep001_cut_sound.mp4
             production/sound/track.wav
           if-no-files-found: error
 
